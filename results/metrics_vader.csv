@@ -1,0 +1,2 @@
+Model,Accuracy,Precision_Negative,Recall_Negative,F1_Negative,Precision_Neutral,Recall_Neutral,F1_Neutral,Precision_Positive,Recall_Positive,F1_Positive
+VADER,0.465,0.591,0.431,0.499,0.291,0.036,0.063,0.432,0.929,0.59

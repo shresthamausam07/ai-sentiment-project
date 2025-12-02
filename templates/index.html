@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sentiment Analysis | Professional Text Analysis Tool</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Header -->
+      <header class="header">
+        <div class="header-content">
+          <h1 class="title">Sentiment Analysis</h1>
+          <p class="subtitle">Advanced text analysis using VADER and RoBERTa models</p>
+        </div>
+
+        <!-- Model Status -->
+        <div class="status-section">
+          <div class="status-indicator available">
+            <span class="status-dot"></span>
+            <span class="status-text">VADER Available</span>
+          </div>
+          {% if roberta_available %}
+          <div class="status-indicator available">
+            <span class="status-dot"></span>
+            <span class="status-text">RoBERTa Available</span>
+          </div>
+          {% else %}
+          <div class="status-indicator unavailable">
+            <span class="status-dot"></span>
+            <span class="status-text">RoBERTa Unavailable</span>
+          </div>
+          {% endif %}
+          <div class="status-indicator available">
+            <span class="status-dot"></span>
+            <span class="status-text">Dataset Available</span>
+          </div>
+        </div>
+
+        <!-- Analysis Type Tabs -->
+        <div class="analysis-tabs">
+          <button class="tab-btn active" data-tab="sentiment">Sentiment Analysis</button>
+          <button class="tab-btn" data-tab="fake">Fake Detection</button>
+          <button class="tab-btn" data-tab="batch">Batch Analysis</button>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Sentiment Analysis Tab -->
+        <section id="sentiment-tab" class="tab-content active">
+          <div class="input-section">
+            <div class="form-group">
+              <label for="sentiment-text" class="form-label">Enter text for sentiment analysis</label>
+              <textarea
+                id="sentiment-text"
+                class="text-input"
+                rows="8"
+                placeholder="Paste your text here for sentiment analysis...&#10;&#10;Example: This product exceeded my expectations. The quality is outstanding and the customer service was excellent."
+              ></textarea>
+              <div class="input-footer">
+                <span class="char-count" id="sentiment-char-count">0 characters</span>
+              </div>
+            </div>
+
+            <!-- Model Selection -->
+            <div class="model-selection">
+              <label class="selection-label">Choose analysis model</label>
+              <div class="radio-group">
+                <label class="radio-option">
+                  <input type="radio" name="sentiment-model" value="vader" checked />
+                  <span class="radio-custom"></span>
+                  <span class="radio-text">VADER</span>
+                </label>
+
+                {% if roberta_available %}
+                <label class="radio-option">
+                  <input type="radio" name="sentiment-model" value="roberta" />
+                  <span class="radio-custom"></span>
+                  <span class="radio-text">RoBERTa</span>
+                </label>
+
+                <label class="radio-option">
+                  <input type="radio" name="sentiment-model" value="both" />
+                  <span class="radio-custom"></span>
+                  <span class="radio-text">Both Models</span>
+                </label>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Analyze Button -->
+            <button class="analyze-btn" onclick="analyzeSentiment()">
+              <span class="btn-text">Analyze Sentiment</span>
+              <span class="btn-arrow">→</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Fake Detection Tab -->
+        <section id="fake-tab" class="tab-content">
+          <div class="input-section">
+            <div class="form-group">
+              <label for="fake-text" class="form-label">Enter review to check for authenticity</label>
+              <textarea
+                id="fake-text"
+                class="text-input"
+                rows="8"
+                placeholder="Paste the review text to check if it might be fake...&#10;&#10;Example: THIS PRODUCT IS AMAZING!!!!! BUY IT NOW!!!! BEST THING EVER!!!!"
+              ></textarea>
+              <div class="input-footer">
+                <span class="char-count" id="fake-char-count">0 characters</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="fake-rating" class="form-label">Rating (1-5):</label>
+              <input type="number" id="fake-rating" class="number-input" min="1" max="5" value="5" />
+            </div>
+
+            <button class="analyze-btn" onclick="detectFake()">
+              <span class="btn-text">Detect Fake Review</span>
+              <span class="btn-arrow">→</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Batch Analysis Tab -->
+        <section id="batch-tab" class="tab-content">
+          <div class="input-section">
+            <div class="input-methods">
+              <div class="method-toggle">
+                <button class="method-btn active" onclick="switchBatchMethod('text')">
+                  <span class="method-icon">📝</span>
+                  <span class="method-text">Text Input</span>
+                </button>
+                <button class="method-btn" onclick="switchBatchMethod('file')">
+                  <span class="method-icon">📁</span>
+                  <span class="method-text">File Upload</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Text Input Method -->
+            <div id="text-method" class="batch-method active">
+              <div class="form-group">
+                <label for="batch-texts" class="form-label">Enter multiple texts (one per line):</label>
+                <textarea
+                  id="batch-texts"
+                  class="text-input"
+                  rows="12"
+                  placeholder="Paste multiple texts here, one per line...&#10;&#10;Example:&#10;This product is great!&#10;Not worth the money.&#10;Average quality but good price."
+                ></textarea>
+                <div class="input-footer">
+                  <span class="line-count" id="batch-line-count">0 lines</span>
+                  <button class="load-samples-btn" onclick="loadSampleReviews()">Load Sample Reviews</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- File Upload Method -->
+            <div id="file-method" class="batch-method">
+              <div class="form-group">
+                <label for="file-upload" class="form-label">Upload file with texts:</label>
+                <div class="file-upload-area" id="file-upload-area">
+                  <input type="file" id="file-upload" class="file-input" accept=".csv,.txt,.xlsx,.xls" onchange="handleFileSelect(event)">
+                  <div class="file-upload-content">
+                    <div class="upload-icon">📄</div>
+                    <div class="upload-text">
+                      <p class="upload-title">Drop your file here or click to browse</p>
+                      <p class="upload-subtitle">Supports CSV, TXT, XLS, XLSX files (Max 16MB)</p>
+                    </div>
+                  </div>
+                </div>
+                <div id="file-info" class="file-info" style="display: none;">
+                  <div class="file-details">
+                    <span class="file-name" id="file-name"></span>
+                    <span class="file-size" id="file-size"></span>
+                    <button class="remove-file-btn" onclick="removeFile()">×</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button class="analyze-btn" onclick="analyzeBatch()">
+              <span class="btn-text">Analyze Batch</span>
+              <span class="btn-arrow">→</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Loading State -->
+        <div id="loading" class="loading-state" style="display: none">
+          <div class="loading-spinner"></div>
+          <p class="loading-text">Analyzing sentiment...</p>
+        </div>
+
+        <!-- Results Section -->
+        <section id="results" class="results-section" style="display: none">
+          <h2 class="results-title">Analysis Results</h2>
+          <div id="results-content" class="results-grid"></div>
+        </section>
+
+        <!-- Error Message -->
+        <div id="error" class="error-message" style="display: none"></div>
+      </main>
+    </div>
+
+    <script>
+      // Tab switching functionality
+      document.addEventListener('DOMContentLoaded', function() {
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        tabButtons.forEach(button => {
+          button.addEventListener('click', function() {
+            const targetTab = this.getAttribute('data-tab');
+
+            // Remove active class from all buttons and contents
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+            tabContents.forEach(content => content.classList.remove('active'));
+
+            // Add active class to clicked button and corresponding content
+            this.classList.add('active');
+            document.getElementById(`${targetTab}-tab`).classList.add('active');
+          });
+        });
+
+        // Character counters for all textareas
+        setupCharacterCounter('sentiment-text', 'sentiment-char-count');
+        setupCharacterCounter('fake-text', 'fake-char-count');
+        setupLineCounter('batch-texts', 'batch-line-count');
+      });
+
+      function setupCharacterCounter(textareaId, counterId) {
+        const textInput = document.getElementById(textareaId);
+        const charCount = document.getElementById(counterId);
+
+        if (textInput && charCount) {
+          textInput.addEventListener('input', function() {
+            const count = this.value.length;
+            charCount.textContent = `${count} characters`;
+          });
+        }
+      }
+
+      function setupLineCounter(textareaId, counterId) {
+        const textInput = document.getElementById(textareaId);
+        const lineCount = document.getElementById(counterId);
+
+        if (textInput && lineCount) {
+          textInput.addEventListener('input', function() {
+            const lines = this.value.split('\n').filter(line => line.trim()).length;
+            lineCount.textContent = `${lines} lines`;
+          });
+        }
+      }
+
+      // Sentiment Analysis function
+      async function analyzeSentiment() {
+        const text = document.getElementById("sentiment-text").value.trim();
+        const model = document.querySelector('input[name="sentiment-model"]:checked').value;
+
+        if (!text) {
+          showError("Please enter text to analyze");
+          return;
+        }
+
+        // Show loading
+        showLoading();
+
+        try {
+          const response = await fetch("/api/analyze", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ text: text, model: model }),
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "Analysis failed");
+          }
+
+          displayResults(data);
+        } catch (error) {
+          showError("Analysis failed: " + error.message);
+        } finally {
+          hideLoading();
+        }
+      }
+
+      function displayResults(data) {
+        const resultsContent = document.getElementById("results-content");
+        const resultsGrid = document.getElementById("results-content");
+        let html = '';
+
+        // Create model cards grid
+        let modelCards = '';
+        if (data.vader) {
+          modelCards += createVaderCard(data.vader);
+        }
+
+        if (data.roberta) {
+          modelCards += createRobertaCard(data.roberta);
+        }
+
+        // Add model cards in their own container
+        if (modelCards) {
+          html += `<div class="models-grid">${modelCards}</div>`;
+        }
+
+        // Add comparison card separately below
+        if (data.vader && data.roberta) {
+          html += createComparisonCard(data.vader.sentiment === data.roberta.sentiment);
+        }
+
+        resultsContent.innerHTML = html;
+
+        // Add two-models class to the models grid container
+        const modelsGrid = resultsContent.querySelector('.models-grid');
+        if (data.vader && data.roberta && modelsGrid) {
+          modelsGrid.classList.add('two-models');
+        }
+
+        document.getElementById("results").style.display = "block";
+
+        // Smooth scroll to results
+        document.getElementById("results").scrollIntoView({ behavior: 'smooth' });
+      }
+
+      function createVaderCard(data) {
+        const sentimentClass = data.sentiment.toLowerCase();
+        const compound = data.compound;
+
+        // Calculate confidence from compound score (0-1 range)
+        const confidence = Math.abs(compound);
+        let strength = "Moderate";
+        if (confidence >= 0.8) strength = "Very Strong";
+        else if (confidence >= 0.6) strength = "Strong";
+        else if (confidence >= 0.4) strength = "Moderate";
+        else if (confidence >= 0.2) strength = "Weak";
+        else strength = "Very Weak";
+
+        return `
+          <div class="result-card">
+            <div class="card-header">
+              <h3 class="card-title">VADER Analysis</h3>
+              <span class="sentiment-badge ${sentimentClass}">${data.sentiment}</span>
+            </div>
+            <div class="card-content">
+              <div class="metric">
+                <span class="metric-label">Compound Score</span>
+                <span class="metric-value">${compound.toFixed(3)}</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Prediction Strength</span>
+                <span class="metric-value">${strength}</span>
+              </div>
+              <div class="score-breakdown">
+                <div class="score-item">
+                  <span class="score-label">Positive</span>
+                  <div class="score-bar">
+                    <div class="score-fill positive" style="width: ${data.positive * 100}%"></div>
+                  </div>
+                  <span class="score-value">${(data.positive * 100).toFixed(1)}%</span>
+                </div>
+                <div class="score-item">
+                  <span class="score-label">Negative</span>
+                  <div class="score-bar">
+                    <div class="score-fill negative" style="width: ${data.negative * 100}%"></div>
+                  </div>
+                  <span class="score-value">${(data.negative * 100).toFixed(1)}%</span>
+                </div>
+                <div class="score-item">
+                  <span class="score-label">Neutral</span>
+                  <div class="score-bar">
+                    <div class="score-fill neutral" style="width: ${data.neutral * 100}%"></div>
+                  </div>
+                  <span class="score-value">${(data.neutral * 100).toFixed(1)}%</span>
+                </div>
+              </div>
+              <div class="model-info">
+                <span class="info-label">Model: VADER (Valence Aware Dictionary)</span>
+                <span class="info-label">Type: Rule-based Lexicon Analysis</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function createRobertaCard(data) {
+        const sentimentClass = data.sentiment.toLowerCase();
+        const confidence = data.confidence;
+
+        // Calculate relative strength (like compound score for VADER)
+        let strength = "Moderate";
+        if (confidence >= 0.8) strength = "Very Strong";
+        else if (confidence >= 0.6) strength = "Strong";
+        else if (confidence >= 0.4) strength = "Moderate";
+        else if (confidence >= 0.2) strength = "Weak";
+        else strength = "Very Weak";
+
+        return `
+          <div class="result-card">
+            <div class="card-header">
+              <h3 class="card-title">RoBERTa Analysis</h3>
+              <span class="sentiment-badge ${sentimentClass}">${data.sentiment}</span>
+            </div>
+            <div class="card-content">
+              <div class="metric">
+                <span class="metric-label">Confidence Score</span>
+                <span class="metric-value">${(confidence * 100).toFixed(1)}%</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Prediction Strength</span>
+                <span class="metric-value">${strength}</span>
+              </div>
+              <div class="confidence-indicator">
+                <div class="confidence-bar">
+                  <div class="confidence-fill" style="width: ${confidence * 100}%"></div>
+                </div>
+                <span class="confidence-label">Model Confidence</span>
+              </div>
+              <div class="model-info">
+                <span class="info-label">Model: RoBERTa (Twitter-trained)</span>
+                <span class="info-label">Type: Deep Learning Transformer</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function createComparisonCard(agree) {
+        return `
+          <div class="result-card comparison-card">
+            <div class="card-header">
+              <h3 class="card-title">Model Comparison</h3>
+            </div>
+            <div class="card-content">
+              <div class="comparison-result ${agree ? 'agree' : 'disagree'}">
+                <div class="comparison-icon">${agree ? '✓' : '!'}</div>
+                <div class="comparison-text">
+                  <p class="comparison-title">${agree ? 'Models Agree' : 'Models Disagree'}</p>
+                  <p class="comparison-subtitle">${agree ? 'Both models reached the same conclusion' : 'Models produced different results'}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function showError(message) {
+        const errorDiv = document.getElementById("error");
+        errorDiv.textContent = message;
+        errorDiv.style.display = "block";
+        errorDiv.scrollIntoView({ behavior: 'smooth' });
+      }
+
+      // Fake Detection function
+      async function detectFake() {
+        const text = document.getElementById("fake-text").value.trim();
+        const rating = document.getElementById("fake-rating").value;
+
+        if (!text) {
+          showError("Please enter text to analyze");
+          return;
+        }
+
+        showLoading();
+
+        try {
+          const response = await fetch("/api/fake-detection", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              text: text,
+              score: parseInt(rating),
+              helpful_raw: null
+            }),
+          });
+
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Analysis failed");
+
+          displayFakeResults(data);
+        } catch (error) {
+          showError("Error: " + error.message);
+        } finally {
+          hideLoading();
+        }
+      }
+
+      // Batch method switching
+      function switchBatchMethod(method) {
+        const textMethod = document.getElementById('text-method');
+        const fileMethod = document.getElementById('file-method');
+        const methodBtns = document.querySelectorAll('.method-btn');
+
+        methodBtns.forEach(btn => btn.classList.remove('active'));
+
+        if (method === 'text') {
+          textMethod.classList.add('active');
+          fileMethod.classList.remove('active');
+          methodBtns[0].classList.add('active');
+        } else {
+          textMethod.classList.remove('active');
+          fileMethod.classList.add('active');
+          methodBtns[1].classList.add('active');
+        }
+      }
+
+      // File handling functions
+      let selectedFile = null;
+
+      function handleFileSelect(event) {
+        const file = event.target.files[0];
+        if (file) {
+          selectedFile = file;
+          displayFileInfo(file);
+        }
+      }
+
+      function displayFileInfo(file) {
+        const fileInfo = document.getElementById('file-info');
+        const fileName = document.getElementById('file-name');
+        const fileSize = document.getElementById('file-size');
+
+        fileName.textContent = file.name;
+        fileSize.textContent = formatFileSize(file.size);
+        fileInfo.style.display = 'block';
+      }
+
+      function removeFile() {
+        selectedFile = null;
+        document.getElementById('file-upload').value = '';
+        document.getElementById('file-info').style.display = 'none';
+      }
+
+      function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+      }
+
+      // Batch Analysis function
+      async function analyzeBatch() {
+        const activeMethod = document.querySelector('.batch-method.active');
+
+        if (activeMethod.id === 'text-method') {
+          await analyzeTextBatch();
+        } else {
+          await analyzeFileBatch();
+        }
+      }
+
+      async function analyzeTextBatch() {
+        const batchText = document.getElementById("batch-texts").value.trim();
+
+        if (!batchText) {
+          showError("Please enter texts to analyze");
+          return;
+        }
+
+        const texts = batchText.split('\n').filter(text => text.trim());
+
+        if (texts.length === 0) {
+          showError("Please enter at least one text to analyze");
+          return;
+        }
+
+        if (texts.length > 100) {
+          showError("Maximum 100 texts allowed per batch");
+          return;
+        }
+
+        showLoading();
+
+        try {
+          const response = await fetch("/api/batch-analysis", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ texts: texts }),
+          });
+
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Analysis failed");
+
+          displayBatchResults(data);
+        } catch (error) {
+          showError("Error: " + error.message);
+        } finally {
+          hideLoading();
+        }
+      }
+
+      async function analyzeFileBatch() {
+        if (!selectedFile) {
+          showError("Please select a file to analyze");
+          return;
+        }
+
+        showLoading();
+
+        try {
+          const formData = new FormData();
+          formData.append('file', selectedFile);
+
+          const response = await fetch("/api/upload-file", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "File analysis failed");
+
+          displayFileBatchResults(data);
+        } catch (error) {
+          showError("Error: " + error.message);
+        } finally {
+          hideLoading();
+        }
+      }
+
+      function displayFileBatchResults(data) {
+        const resultsContent = document.getElementById("results-content");
+
+        let html = `
+          <div class="result-card summary-card">
+            <div class="card-header">
+              <h3 class="card-title">File Analysis Summary</h3>
+              <span class="sentiment-badge neutral">${data.summary.file_type} File</span>
+            </div>
+            <div class="card-content">
+              <div class="summary-grid">
+                <div class="metric">
+                  <span class="metric-label">Total Analyzed</span>
+                  <span class="metric-value">${data.summary.total_analyzed}</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Positive</span>
+                  <span class="metric-value">${data.summary.sentiment_breakdown.positive}</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Negative</span>
+                  <span class="metric-value">${data.summary.sentiment_breakdown.negative}</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Neutral</span>
+                  <span class="metric-value">${data.summary.sentiment_breakdown.neutral}</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Fake Reviews</span>
+                  <span class="metric-value">${data.summary.fake_reviews}</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Avg Word Count</span>
+                  <span class="metric-value">${data.summary.average_word_count}</span>
+                </div>
+              </div>
+
+              <div class="extracted-texts-preview">
+                <h4>Extracted Texts Preview</h4>
+                <div class="texts-preview">
+                  ${data.extracted_texts.slice(0, 5).map((text, index) =>
+                    `<div class="text-preview-item">
+                      <span class="text-number">${index + 1}.</span>
+                      <span class="text-content">${text.substring(0, 100)}${text.length > 100 ? '...' : ''}</span>
+                    </div>`
+                  ).join('')}
+                </div>
+                ${data.extracted_texts.length > 5 ? `<p class="more-texts">...and ${data.extracted_texts.length - 5} more texts</p>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+
+        resultsContent.innerHTML = html;
+        showResults();
+      }
+
+      // Load Sample Reviews function
+      async function loadSampleReviews() {
+        try {
+          const response = await fetch("/api/sample-reviews?n=10");
+          const data = await response.json();
+
+          if (!response.ok) throw new Error(data.error || "Failed to load samples");
+
+          const batchTextarea = document.getElementById("batch-texts");
+          const sampleTexts = data.reviews.map(review => review.text).join('\n');
+          batchTextarea.value = sampleTexts;
+
+          // Update line counter
+          const lineCount = document.getElementById("batch-line-count");
+          if (lineCount) {
+            lineCount.textContent = `${data.reviews.length} lines`;
+          }
+        } catch (error) {
+          showError("Error loading sample reviews: " + error.message);
+        }
+      }
+
+      // Display functions for different analysis types
+      function displayFakeResults(data) {
+        const resultsContent = document.getElementById("results-content");
+
+        const html = `
+          <div class="result-card ${data.is_fake ? 'fake-card' : 'authentic-card'}">
+            <div class="card-header">
+              <h3 class="card-title">Fake Review Detection</h3>
+              <span class="sentiment-badge ${data.is_fake ? 'negative' : 'positive'}">
+                ${data.is_fake ? 'Likely Fake' : 'Likely Authentic'}
+              </span>
+            </div>
+            <div class="card-content">
+              <div class="metric">
+                <span class="metric-label">Fake Probability</span>
+                <span class="metric-value">${data.fake_probability.toFixed(1)}%</span>
+              </div>
+              <div class="confidence-indicator">
+                <div class="confidence-bar">
+                  <div class="confidence-fill ${data.is_fake ? 'negative' : 'positive'}"
+                       style="width: ${data.fake_probability}%"></div>
+                </div>
+                <span class="confidence-label">Detection Confidence</span>
+              </div>
+              ${data.fake_reasons.length > 0 ? `
+                <div class="reasons-list">
+                  <strong>Reasons:</strong>
+                  <ul>
+                    ${data.fake_reasons.map(reason => `<li>${reason}</li>`).join('')}
+                  </ul>
+                </div>
+              ` : ''}
+              <div class="text-metrics">
+                <div class="metric">
+                  <span class="metric-label">Word Count</span>
+                  <span class="metric-value">${data.word_count}</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Character Count</span>
+                  <span class="metric-value">${data.char_count}</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Exclamation Marks</span>
+                  <span class="metric-value">${data.text_analysis.exclamation_count}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        resultsContent.innerHTML = html;
+        showResults();
+      }
+
+      function displayBatchResults(data) {
+        const resultsContent = document.getElementById("results-content");
+
+        let html = `
+          <div class="result-card summary-card">
+            <div class="card-header">
+              <h3 class="card-title">Batch Analysis Summary</h3>
+            </div>
+            <div class="card-content">
+              <div class="summary-grid">
+                <div class="metric">
+                  <span class="metric-label">Total Analyzed</span>
+                  <span class="metric-value">${data.summary.total_analyzed}</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Positive</span>
+                  <span class="metric-value">${data.summary.sentiment_breakdown.positive}</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Negative</span>
+                  <span class="metric-value">${data.summary.sentiment_breakdown.negative}</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Neutral</span>
+                  <span class="metric-value">${data.summary.sentiment_breakdown.neutral}</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Fake Reviews</span>
+                  <span class="metric-value">${data.summary.fake_reviews}</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Avg Word Count</span>
+                  <span class="metric-value">${data.summary.average_word_count}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        resultsContent.innerHTML = html;
+        showResults();
+      }
+
+      // Helper functions
+      function showLoading() {
+        document.getElementById("loading").style.display = "block";
+        document.getElementById("results").style.display = "none";
+        document.getElementById("error").style.display = "none";
+      }
+
+      function hideLoading() {
+        document.getElementById("loading").style.display = "none";
+      }
+
+      function showResults() {
+        document.getElementById("results").style.display = "block";
+        document.getElementById("results").scrollIntoView({ behavior: 'smooth' });
+      }
+
+      // Keyboard shortcuts (Ctrl+Enter for all tabs)
+      ['sentiment-text', 'fake-text', 'batch-texts'].forEach(id => {
+        const element = document.getElementById(id);
+        if (element) {
+          element.addEventListener("keydown", function(e) {
+            if (e.ctrlKey && e.key === "Enter") {
+              if (id === 'sentiment-text') analyzeSentiment();
+              else if (id === 'fake-text') detectFake();
+              else if (id === 'batch-texts') analyzeBatch();
+            }
+          });
+        }
+      });
+    </script>
+  </body>
+</html>
